@@ -1,6 +1,6 @@
-go patches to allow building a package with unused imports, variables or labels.
-helps with editing without LSP, etc.
-examples:
+go patches to allow building a package with unused imports, variables or labels.  
+helps with editing without LSP, etc.  
+examples:  
 ```
 $ cat >main.go <<EOF
 > package main
