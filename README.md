@@ -2,7 +2,7 @@ go patches to allow building a package with unused imports, variables or labels.
 helps with editing without LSP, etc.  
 `go vet` and frens will not be affected by this, since they use a different (but  
 mostly identical) set of sources for all of the syntax stuff.  
-these patches have been tested with go1.27.5.
+these patches have been tested with go1.27.5.  
 examples:  
 ```
 $ cat >main.go <<EOF
