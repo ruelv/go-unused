@@ -34,8 +34,6 @@ $ go clean; go clean -cache; go clean -modcache
 $ go build -gcflags=-ignoreunused main.go 
 $ go clean; go clean -cache; go clean -modcache
 $ export GOIGNOREUNUSED=1
-$ go build
-go: go.mod file not found in current directory or any parent directory; see 'go help modules'
 $ go build main.go 
 $ echo $?
 0
