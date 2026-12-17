@@ -1,0 +1,37 @@
+From 5e847f8f7169d3119cc3d70d699c85c7d59a3aeb Mon Sep 17 00:00:00 2001
+From: rue <rue@rue.lv>
+Date: Thu, 17 Dec 2026 07:41:00 +0200
+Subject: [PATCH 4/5] cmd/compile: add ignoreunused flag
+
+---
+ src/cmd/compile/internal/base/flag.go | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/src/cmd/compile/internal/base/flag.go b/src/cmd/compile/internal/base/flag.go
+index 318f0d80..c9f650c3 100644
+--- a/src/cmd/compile/internal/base/flag.go
++++ b/src/cmd/compile/internal/base/flag.go
+@@ -108,6 +108,7 @@ type CmdFlags struct {
+ 	IgnoreUnusedImports bool        "help:\"ignore unused imports\""
+ 	IgnoreUnusedVars    bool        "help:\"ignore unused variables\""
+ 	IgnoreUnusedLabels  bool        "help:\"ignore unused labels\""
++	IgnoreUnused        bool        "help:\"enable all ignoreunused* flags\""
+ 	JSON               string       "help:\"version,file for JSON compiler/optimizer detail output\""
+ 	Lang               string       "help:\"Go language version source code expects\""
+ 	LinkObj            string       "help:\"write linker-specific object to `file`\""
+@@ -390,6 +391,12 @@ func ParseFlags() {
+ 	if buildcfg.GOOS == "plan9" && buildcfg.GOARCH == "386" {
+ 		Debug.AlignHot = 0
+ 	}
++
++	if Flag.IgnoreUnused {
++		Flag.IgnoreUnusedImports = true
++		Flag.IgnoreUnusedVars = true
++		Flag.IgnoreUnusedLabels = true
++	}
+ }
+ 
+ // registerFlags adds flag registrations for all the fields in Flag.
+-- 
+2.56.1
+

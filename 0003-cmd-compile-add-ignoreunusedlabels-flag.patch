@@ -1,0 +1,100 @@
+From ea373562b75c3f2318ef3471785d4ca6e5e98835 Mon Sep 17 00:00:00 2001
+From: rue <rue@rue.lv>
+Date: Thu, 17 Dec 2026 07:06:07 +0200
+Subject: [PATCH 3/5] cmd/compile: add ignoreunusedlabels flag
+
+---
+ src/cmd/compile/internal/base/flag.go       |  1 +
+ src/cmd/compile/internal/noder/noder.go     |  6 +++++-
+ src/cmd/compile/internal/syntax/branches.go | 12 +++++++-----
+ src/cmd/compile/internal/syntax/parser.go   |  2 +-
+ src/cmd/compile/internal/syntax/syntax.go   |  1 +
+ 5 files changed, 15 insertions(+), 7 deletions(-)
+
+diff --git a/src/cmd/compile/internal/base/flag.go b/src/cmd/compile/internal/base/flag.go
+index fc9421d8..318f0d80 100644
+--- a/src/cmd/compile/internal/base/flag.go
++++ b/src/cmd/compile/internal/base/flag.go
+@@ -107,6 +107,7 @@ type CmdFlags struct {
+ 	InstallSuffix      string       "help:\"set pkg directory `suffix`\""
+ 	IgnoreUnusedImports bool        "help:\"ignore unused imports\""
+ 	IgnoreUnusedVars    bool        "help:\"ignore unused variables\""
++	IgnoreUnusedLabels  bool        "help:\"ignore unused labels\""
+ 	JSON               string       "help:\"version,file for JSON compiler/optimizer detail output\""
+ 	Lang               string       "help:\"Go language version source code expects\""
+ 	LinkObj            string       "help:\"write linker-specific object to `file`\""
+diff --git a/src/cmd/compile/internal/noder/noder.go b/src/cmd/compile/internal/noder/noder.go
+index 3e4efe01..a823c85c 100644
+--- a/src/cmd/compile/internal/noder/noder.go
++++ b/src/cmd/compile/internal/noder/noder.go
+@@ -55,7 +55,11 @@ func LoadPackage(filenames []string) {
+ 				}
+ 				defer f.Close()
+ 
+-				p.file, _ = syntax.Parse(fbase, f, p.error, p.pragma, syntax.CheckBranches) // errors are tracked via p.error
++				mode := syntax.CheckBranches | syntax.CheckUnused
++				if base.Flag.IgnoreUnusedLabels {
++					mode &= ^syntax.CheckUnused
++				}
++				p.file, _ = syntax.Parse(fbase, f, p.error, p.pragma, mode) // errors are tracked via p.error
+ 			}()
+ 		}
+ 	}()
+diff --git a/src/cmd/compile/internal/syntax/branches.go b/src/cmd/compile/internal/syntax/branches.go
+index 3a2479bb..626a8fbb 100644
+--- a/src/cmd/compile/internal/syntax/branches.go
++++ b/src/cmd/compile/internal/syntax/branches.go
+@@ -13,7 +13,7 @@ import "fmt"
+ //   - bad labeled breaks and continues
+ //   - invalid, unused, duplicate, and missing labels
+ //   - gotos jumping over variable declarations and into blocks
+-func checkBranches(body *BlockStmt, errh ErrorHandler) {
++func checkBranches(body *BlockStmt, errh ErrorHandler, mode Mode) {
+ 	if body == nil {
+ 		return
+ 	}
+@@ -36,10 +36,12 @@ func checkBranches(body *BlockStmt, errh ErrorHandler) {
+ 	}
+ 
+ 	// spec: "It is illegal to define a label that is never used."
+-	for _, l := range ls.labels {
+-		if !l.used {
+-			l := l.lstmt.Label
+-			ls.errf(l.Pos(), "label %s defined and not used", l.Value)
++	if mode&CheckUnused != 0 {
++		for _, l := range ls.labels {
++			if !l.used {
++				l := l.lstmt.Label
++				ls.errf(l.Pos(), "label %s defined and not used", l.Value)
++			}
+ 		}
+ 	}
+ }
+diff --git a/src/cmd/compile/internal/syntax/parser.go b/src/cmd/compile/internal/syntax/parser.go
+index f1f15c60..f71fedef 100644
+--- a/src/cmd/compile/internal/syntax/parser.go
++++ b/src/cmd/compile/internal/syntax/parser.go
+@@ -852,7 +852,7 @@ func (p *parser) funcBody() *BlockStmt {
+ 	// as it may lead to spurious errors (e.g., see test/switch2.go) or
+ 	// possibly crashes due to incomplete syntax trees.
+ 	if p.mode&CheckBranches != 0 && errcnt == p.errcnt {
+-		checkBranches(body, p.errh)
++		checkBranches(body, p.errh, p.mode)
+ 	}
+ 
+ 	return body
+diff --git a/src/cmd/compile/internal/syntax/syntax.go b/src/cmd/compile/internal/syntax/syntax.go
+index dd8f2b82..04e5a0bc 100644
+--- a/src/cmd/compile/internal/syntax/syntax.go
++++ b/src/cmd/compile/internal/syntax/syntax.go
+@@ -16,6 +16,7 @@ type Mode uint
+ // Modes supported by the parser.
+ const (
+ 	CheckBranches Mode = 1 << iota // check correct use of labels, break, continue, and goto statements
++	CheckUnused
+ )
+ 
+ // Error describes a syntax error. Error implements the error interface.
+-- 
+2.56.1
+

@@ -1,0 +1,37 @@
+From 9d389dd23ad693725f40296daab8699065f971c0 Mon Sep 17 00:00:00 2001
+From: rue <rue@rue.lv>
+Date: Thu, 17 Dec 2026 06:02:41 +0200
+Subject: [PATCH 1/5] cmd/compile: add ignoreunusedimports flag
+
+---
+ src/cmd/compile/internal/base/flag.go   | 1 +
+ src/cmd/compile/internal/noder/irgen.go | 1 +
+ 2 files changed, 2 insertions(+)
+
+diff --git a/src/cmd/compile/internal/base/flag.go b/src/cmd/compile/internal/base/flag.go
+index c8f1b2db..d98c3113 100644
+--- a/src/cmd/compile/internal/base/flag.go
++++ b/src/cmd/compile/internal/base/flag.go
+@@ -105,6 +105,7 @@ type CmdFlags struct {
+ 	GoVersion          string       "help:\"required version of the runtime\""
+ 	ImportCfg          func(string) "help:\"read import configuration from `file`\""
+ 	InstallSuffix      string       "help:\"set pkg directory `suffix`\""
++	IgnoreUnusedImports bool        "help:\"ignore unused imports\""
+ 	JSON               string       "help:\"version,file for JSON compiler/optimizer detail output\""
+ 	Lang               string       "help:\"Go language version source code expects\""
+ 	LinkObj            string       "help:\"write linker-specific object to `file`\""
+diff --git a/src/cmd/compile/internal/noder/irgen.go b/src/cmd/compile/internal/noder/irgen.go
+index e8b177f1..ac98d62c 100644
+--- a/src/cmd/compile/internal/noder/irgen.go
++++ b/src/cmd/compile/internal/noder/irgen.go
+@@ -62,6 +62,7 @@ recheck:
+ 		IgnoreBranchErrors: true, // parser already checked via syntax.CheckBranches mode
+ 		Importer:           &importer,
+ 		Sizes:              types2.SizesFor("gc", buildcfg.GOARCH),
++		DisableUnusedImportCheck: base.Flag.IgnoreUnusedImports,
+ 	}
+ 	if base.Flag.ErrorURL {
+ 		conf.ErrorURL = " [go.dev/e/%s]"
+-- 
+2.56.1
+

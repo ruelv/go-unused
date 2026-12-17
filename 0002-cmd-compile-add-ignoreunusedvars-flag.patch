@@ -1,0 +1,69 @@
+From 0e1cb62a934386edea95a2b01fcf471864e79e45 Mon Sep 17 00:00:00 2001
+From: rue <rue@rue.lv>
+Date: Thu, 17 Dec 2026 06:08:20 +0200
+Subject: [PATCH 2/5] cmd/compile: add ignoreunusedvars flag
+
+---
+ src/cmd/compile/internal/base/flag.go   | 1 +
+ src/cmd/compile/internal/noder/irgen.go | 1 +
+ src/cmd/compile/internal/types2/api.go  | 4 ++++
+ src/cmd/compile/internal/types2/stmt.go | 4 +++-
+ 4 files changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/src/cmd/compile/internal/base/flag.go b/src/cmd/compile/internal/base/flag.go
+index d98c3113..fc9421d8 100644
+--- a/src/cmd/compile/internal/base/flag.go
++++ b/src/cmd/compile/internal/base/flag.go
+@@ -106,6 +106,7 @@ type CmdFlags struct {
+ 	ImportCfg          func(string) "help:\"read import configuration from `file`\""
+ 	InstallSuffix      string       "help:\"set pkg directory `suffix`\""
+ 	IgnoreUnusedImports bool        "help:\"ignore unused imports\""
++	IgnoreUnusedVars    bool        "help:\"ignore unused variables\""
+ 	JSON               string       "help:\"version,file for JSON compiler/optimizer detail output\""
+ 	Lang               string       "help:\"Go language version source code expects\""
+ 	LinkObj            string       "help:\"write linker-specific object to `file`\""
+diff --git a/src/cmd/compile/internal/noder/irgen.go b/src/cmd/compile/internal/noder/irgen.go
+index ac98d62c..d661c7ba 100644
+--- a/src/cmd/compile/internal/noder/irgen.go
++++ b/src/cmd/compile/internal/noder/irgen.go
+@@ -63,6 +63,7 @@ recheck:
+ 		Importer:           &importer,
+ 		Sizes:              types2.SizesFor("gc", buildcfg.GOARCH),
+ 		DisableUnusedImportCheck: base.Flag.IgnoreUnusedImports,
++		DisableUnusedVarCheck:    base.Flag.IgnoreUnusedVars,
+ 	}
+ 	if base.Flag.ErrorURL {
+ 		conf.ErrorURL = " [go.dev/e/%s]"
+diff --git a/src/cmd/compile/internal/types2/api.go b/src/cmd/compile/internal/types2/api.go
+index e6caf676..1a1e377e 100644
+--- a/src/cmd/compile/internal/types2/api.go
++++ b/src/cmd/compile/internal/types2/api.go
+@@ -170,6 +170,10 @@ type Config struct {
+ 	// for unused imports.
+ 	DisableUnusedImportCheck bool
+ 
++	// If DisableUnusedVarCheck is set, packages are not checked
++	// for unused variables.
++	DisableUnusedVarCheck bool
++
+ 	// If a non-empty ErrorURL format string is provided, it is used
+ 	// to format an error URL link that is appended to the first line
+ 	// of an error message. ErrorURL must be a format string containing
+diff --git a/src/cmd/compile/internal/types2/stmt.go b/src/cmd/compile/internal/types2/stmt.go
+index 7bd5d871..280497f1 100644
+--- a/src/cmd/compile/internal/types2/stmt.go
++++ b/src/cmd/compile/internal/types2/stmt.go
+@@ -50,7 +50,9 @@ func (check *Checker) funcBody(decl *declInfo, name string, sig *Signature, body
+ 
+ 	// spec: "Implementation restriction: A compiler may make it illegal to
+ 	// declare a variable inside a function body if the variable is never used."
+-	check.usage(sig.scope)
++	if !check.conf.DisableUnusedVarCheck {
++		check.usage(sig.scope)
++	}
+ }
+ 
+ func (check *Checker) usage(scope *Scope) {
+-- 
+2.56.1
+

@@ -1,0 +1,26 @@
+From 681d949ce8abd216d939b742f5a1a39319fa15d9 Mon Sep 17 00:00:00 2001
+From: rue <rue@rue.lv>
+Date: Thu, 17 Dec 2026 08:08:34 +0200
+Subject: [PATCH 5/5] cmd/compile: add GOIGNOREUNUSED env var
+
+---
+ src/cmd/compile/internal/base/flag.go | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/src/cmd/compile/internal/base/flag.go b/src/cmd/compile/internal/base/flag.go
+index c9f650c3..68141500 100644
+--- a/src/cmd/compile/internal/base/flag.go
++++ b/src/cmd/compile/internal/base/flag.go
+@@ -392,6 +392,9 @@ func ParseFlags() {
+ 		Debug.AlignHot = 0
+ 	}
+ 
++	if unused := os.Getenv("GOIGNOREUNUSED"); unused != "" {
++		Flag.IgnoreUnused = true
++	}
+ 	if Flag.IgnoreUnused {
+ 		Flag.IgnoreUnusedImports = true
+ 		Flag.IgnoreUnusedVars = true
+-- 
+2.56.1
+
